@@ -112,6 +112,8 @@ npm run build:pages && npm run preview:pages
 
 推送到 `main` 时，`.github/workflows/pages.yml` 会安装依赖、跑测试、用 `actions/configure-pages` 取站点前缀、执行 `npm run build:pages`，再用 `actions/upload-pages-artifact` 和 `actions/deploy-pages` 发布 `web/dist`。同一个工作流也可以在 Actions 里对手动 `workflow_dispatch`。
 
+第一次发布前，到仓库 Settings → Pages → Build and deployment，把 Source 选成 GitHub Actions。没选过的话，`configure-pages` 会报 Pages site Not Found。选好之后重跑名为 pages 的工作流。
+
 静态构建做了这几件事：
 
 - `base` 是 `/opc-multi-agent/`，脚本、样式和自托管字体都带这个前缀。
