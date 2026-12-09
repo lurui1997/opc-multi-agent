@@ -5,6 +5,7 @@ import type { Deps } from "../shared/types.ts";
 import { decide, playSync, setToolPolicy, startRun } from "./reduce.ts";
 import { scriptFor } from "./scripts.ts";
 import { seed } from "./seed.ts";
+import { Session } from "./session.ts";
 
 function deps(): Deps {
   let n = 0;
@@ -118,4 +119,24 @@ test("工具关闭时运行失败", () => {
   state = playSync(opened.state, opened.runId, clock);
   assert.equal(state.runs.find((run) => run.id === opened.runId)?.status, "failed");
   assert.equal(state.tasks.find((item) => item.id === "t25")?.status, "blocked");
+});
+
+test("会话退回审批后立刻把状态交给持久化", () => {
+  const clock = deps();
+  const saved: string[] = [];
+  const session = new Session({
+    now: clock.now,
+    id: clock.id,
+    load: () => seed(clock),
+    persistDelay: 0,
+    persist: (state) => saved.push(state.approvals.find((item) => item.toolId === "preview")?.status ?? ""),
+  });
+  const preview = session.snapshot().approvals.find((item) => item.toolId === "preview" && item.status === "pending");
+  assert.ok(preview);
+  session.decide(preview.id, "rejected", "先不发");
+  assert.equal(session.snapshot().approvals.find((item) => item.id === preview.id)?.status, "rejected");
+  assert.equal(session.snapshot().tasks.find((item) => item.id === "t21")?.status, "blocked");
+  assert.deepEqual(saved, ["rejected"]);
+  assert.equal(session.snapshot().settings.apiKeySet, false);
+  assert.equal("apiKey" in session.snapshot().settings, false);
 });

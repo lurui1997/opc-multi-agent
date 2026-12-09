@@ -13,10 +13,12 @@ import { Work } from "./pages/Work";
 import { Shell } from "./shell";
 import { StoreProvider } from "./state";
 
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 export function App() {
   return (
     <StoreProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<Floor />} />

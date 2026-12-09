@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { dayKey } from "../shared/format.ts";
 import type { Agent, Deps, Skill, State, Task, Tool, UsagePoint } from "../shared/types.ts";
 import { STATE_VERSION } from "../shared/types.ts";
@@ -149,7 +148,7 @@ function task(
   };
 }
 
-export function seed(deps: Deps = { now: () => new Date(), id: () => randomUUID() }): State {
+export function seed(deps: Deps = { now: () => new Date(), id: () => globalThis.crypto.randomUUID() }): State {
   const usage: UsagePoint[] = [];
   for (let ago = 13; ago >= 0; ago -= 1) {
     const date = new Date(deps.now());

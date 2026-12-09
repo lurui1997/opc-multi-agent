@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#e6eeea" />
     <title>北窗 OPC</title>
+    <script>
+      (function (location) {
+        if (location.search[1] !== "/") return;
+        var decoded = location.search
+          .slice(1)
+          .split("&")
+          .map(function (part) {
+            return part.replace(/~and~/g, "&");
+          })
+          .join("?");
+        window.history.replaceState(null, "", location.pathname.replace(/\/$/, "") + decoded + location.hash);
+      })(window.location);
+    </script>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310211c'/%3E%3Crect x='18' y='18' width='10' height='10' fill='%23e4572e'/%3E%3C/svg%3E"

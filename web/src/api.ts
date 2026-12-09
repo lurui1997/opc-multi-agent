@@ -1,4 +1,5 @@
 import type { PublicState, TaskStatus, ToolPolicy } from "../../shared/types.ts";
+import { staticApi } from "./static-api.ts";
 
 async function send(url: string, init?: RequestInit): Promise<PublicState> {
   const response = await fetch(url, {
@@ -13,7 +14,7 @@ async function send(url: string, init?: RequestInit): Promise<PublicState> {
   return data;
 }
 
-export const api = {
+const remote = {
   state: () => send("/api/state"),
   createTask: (body: { title: string; body?: string; priority?: "low" | "normal" | "high"; assigneeId?: string | null }) =>
     send("/api/tasks", { method: "POST", body: JSON.stringify(body) }),
@@ -42,3 +43,5 @@ export const api = {
     send(`/api/approvals/${id}`, { method: "POST", body: JSON.stringify({ decision, note }) }),
   reset: () => send("/api/reset", { method: "POST" }),
 };
+
+export const api = import.meta.env.VITE_OPC_STATIC === "1" ? staticApi : remote;

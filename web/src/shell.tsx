@@ -52,7 +52,10 @@ export function Shell() {
         {flash ? <p className="flash" role="alert">{flash}</p> : null}
         {data ? <Outlet /> : !error ? <p>正在读取编制。</p> : null}
       </main>
-      <p className="wrap foot">演示编制。页面上的账、评分和运行都在本地生成，不是生产遥测。</p>
+      <p className="wrap foot">
+        演示编制。页面上的账、评分和运行都在本地生成，不是生产遥测。
+        {import.meta.env.VITE_OPC_STATIC === "1" ? "这份编制记在这台浏览器里。" : ""}
+      </p>
     </>
   );
 }

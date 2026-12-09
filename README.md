@@ -14,7 +14,7 @@ OPC is a local control plane for a small company of agents. It is a floor, a led
 - **审批。** 盖章条按演示脚本分成三档：可执行、需确认、要升级。通过后同一条运行继续；退回会堵住工单。暂停某人会取消他正在等的运行，并退回他名下还没处理的审批。
 - **技能与工具。** 技能是给编制看的正文。工具策略是允许、先问、关闭。先问会在下一次运行里停下等盖章；关闭会让这次运行失败。
 - **用量。** 近 14 日按人、按模型路由记账。运行里新产生的花费加到当天，也加到对应的人。预算用完会暂停。
-- **模型接口。** 默认演示，不访问网络。关掉演示并填入基址和密钥后，规划走 `POST {baseUrl}/chat/completions`。密钥只写在本地 `data/state.json`，接口不把原文返回。
+- **模型接口。** 默认演示，不访问网络。关掉演示并填入基址和密钥后，规划走 `POST {baseUrl}/chat/completions`。本地服务把密钥写在 `data/state.json`；GitHub Pages 把密钥写在这台浏览器的 localStorage。接口都不把原文返回，仓库里也不会出现密钥。
 
 分数是演示脚本里的档，用来告诉你这一张该自己拍还是该升级。它不是生产评分器。这里也没有检查点分叉、真实沙箱，或拉起本机 Claude Code / Codex 的适配器。
 
@@ -54,25 +54,24 @@ OPC is a local control plane for a small company of agents. It is a floor, a led
 
 ## 架构
 
+同一套 `server/session.ts` 管签出、心跳、盖章和预算。本地跑的时候它前面有 Express；静态站上它直接跑在浏览器里。reducer、演示脚本和种子数据没有第二份。
+
 ```
-浏览器  Vite :5173
-          │  /api 代理
-          ▼
-        Express :8787
-          │
-          ├─ 纯函数 reducer（签出、心跳、盖章、预算）
-          ├─ 演示脚本（笔记、移交、闸门）
-          └─ OpenAI 兼容补全（仅规划与连接测试）
-          │
-          ▼
-        data/state.json   内存为准，防抖写入
+本地
+  浏览器 Vite :5173  --/api-->  Express :8787  --写入-->  data/state.json
+                                    │
+                                    └─ Session（reducer + 演示脚本）
+
+GitHub Pages
+  浏览器  /opc-multi-agent/
+     └─ 同一份 Session，状态写入 localStorage
 ```
 
 - 前端：Vite、React 19、TypeScript、React Router。字体自托管（Familjen Grotesk、Noto Sans SC、Noto Serif SC），不请求字体 CDN。
-- 服务：Express 5、TypeScript。没有外部数据库。
-- 状态版本写在 `shared/types.ts`。文件版本对不上时会回到演示编制。
-- `GET /api/stream` 用 SSE 通知客户端重新拉取 `GET /api/state`。
-- 开发时 Vite 把 `/api` 转到 `8787`。生产时 `npm start` 直接托管 `web/dist`。
+- 服务：Express 5、TypeScript。没有外部数据库。静态构建不包含 Express。
+- 状态版本写在 `shared/types.ts`。文件或 localStorage 的版本对不上时会回到演示编制。
+- 本地开发时 `GET /api/stream` 用 SSE 通知客户端重新拉取 `GET /api/state`。静态站没有这条流，页面直接订阅内存里的会话。
+- 开发时 Vite 把 `/api` 转到 `8787`。`npm start` 直接托管 base 为 `/` 的 `web/dist`。
 
 调研笔记在 [docs/research.md](docs/research.md)：每家产品的能力、架构、不足，以及 OPC 拿来和故意不拿的部分。实现是独立编写的，没有复制那些仓库的代码。
 
@@ -94,13 +93,32 @@ npm test          # 签出、审批、预算、工具策略
 npm run typecheck
 npm run build
 npm start         # 先 build。默认端口 8787，可用 PORT 覆盖
+npm run build:pages && npm run preview:pages
 ```
 
-恢复最初的演示编制：在设置里点「恢复演示编制」，或删掉 `data/state.json` 后重启。恢复会丢掉你在这次本地状态里改过的工单、编制和密钥。
+`preview:pages` 把静态产物挂在 <http://127.0.0.1:4173/opc-multi-agent/>，用来核对 GitHub Pages 的子路径。
+
+恢复最初的演示编制：在设置里点「恢复演示编制」。本地服务也可以删掉 `data/state.json` 后重启。静态站清掉这个站点的 localStorage 再刷新。恢复会丢掉你改过的工单、编制和密钥。
 
 ### 接上真实模型
 
 设置里关掉「使用演示运行时」，填写接口基址（例如 `https://api.openai.com/v1`）、模型名和密钥，保存后点「测试连接」。通过之后，工单页的「让主理写拆解」会请求该接口。工具步骤、签出和瀑布仍按演示脚本执行，不会把工单交给一个不受控的代理进程。
+
+本地服务由 Express 代发请求，密钥留在 `data/state.json`。静态站由浏览器直接请求你填的基址：官方接口常常拒绝网页来源，密钥只存在这台浏览器的 localStorage，本页脚本能读到它。不要在公用电脑上保存，也不要把密钥写进仓库。
+
+## GitHub Pages
+
+线上地址：<https://lurui1997.github.io/opc-multi-agent/>
+
+推送到 `main` 时，`.github/workflows/pages.yml` 会安装依赖、跑测试、用 `actions/configure-pages` 取站点前缀、执行 `npm run build:pages`，再用 `actions/upload-pages-artifact` 和 `actions/deploy-pages` 发布 `web/dist`。同一个工作流也可以在 Actions 里对手动 `workflow_dispatch`。
+
+静态构建做了这几件事：
+
+- `base` 是 `/opc-multi-agent/`，脚本、样式和自托管字体都带这个前缀。
+- 业务走浏览器里的 `Session`，状态在 `localStorage` 键 `opc.beichuang.state`。
+- 仍用 BrowserRouter。GitHub Pages 对不存在的路径返回 `404.html`，它把地址改写成 `/?/原来的路径`，`index.html` 再还原，刷新子页面不会停在 404。
+
+静态站上做不到的事：没有 Express，没有 SSE，没有写到 `data/state.json`。刷新会停掉还在自动往下走的计时器，已经发生的步骤还在；再记一笔心跳会从下一步继续。多台电脑、多个浏览器各自一份编制，不会同步。
 
 ## 演示编制
 

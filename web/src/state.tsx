@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { PublicState } from "../../shared/types.ts";
 import { api } from "./api";
+import { browserSession } from "./static-api.ts";
+
+const staticSite = import.meta.env.VITE_OPC_STATIC === "1";
 
 interface StoreValue {
   data: PublicState | null;
@@ -28,6 +31,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (staticSite) {
+      const session = browserSession();
+      setData(session.snapshot());
+      setError(null);
+      return session.subscribe(() => setData(session.snapshot()));
+    }
     let alive = true;
     const pull = () => {
       if (!alive) return;

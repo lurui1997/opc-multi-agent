@@ -11,6 +11,8 @@
     "dev": "concurrently -n server,web -c blue,green \"tsx watch --clear-screen=false server/index.ts\" \"vite\"",
     "start": "NODE_ENV=production tsx server/index.ts",
     "build": "vite build",
+    "build:pages": "VITE_OPC_STATIC=1 OPC_PAGES=1 OPC_BASE=${OPC_BASE:-/opc-multi-agent/} vite build",
+    "preview:pages": "node scripts/preview-pages.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test": "tsx --test server/store.test.ts"
   },

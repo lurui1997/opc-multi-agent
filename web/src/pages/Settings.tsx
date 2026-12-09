@@ -70,6 +70,13 @@ export function Settings() {
       <p className="lede">
         演示开着时，规划按钮写本地拆解，测试也不会访问网络。关掉演示并填入密钥后，规划走 OpenAI 兼容的 <code>POST /chat/completions</code>。工具步骤仍由演示运行时执行。
       </p>
+      {import.meta.env.VITE_OPC_STATIC === "1" ? (
+        <p className="lede">
+          这个页面是静态站，没有服务端。浏览器会直接请求你填的基址，官方接口常常因跨域拒绝网页。密钥只写在这台浏览器的 localStorage，本页脚本能读到它，不会进仓库。不要在公用电脑上保存。
+        </p>
+      ) : (
+        <p className="muted">密钥只写在本机 data/state.json，接口不把原文返回。</p>
+      )}
       <form className="hire" onSubmit={(event) => void save(event)}>
         <div className="wide">
           <label>
