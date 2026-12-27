@@ -11,10 +11,13 @@ export function relTime(iso: string): string {
 }
 
 export function spanTime(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return "—";
   if (ms < 1000) return `${ms} 毫秒`;
   const seconds = ms / 1000;
   if (seconds < 10) return `${seconds.toFixed(1)} 秒`;
-  if (seconds < 60) return `${Math.round(seconds)} 秒`;
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes} 分 ${Math.round(seconds % 60)} 秒`;
+  // Round first so 59.6s becomes 1 分 0 秒 instead of 60 秒, and 119.6s never shows 1 分 60 秒.
+  const rounded = Math.round(seconds);
+  if (rounded < 60) return `${rounded} 秒`;
+  const minutes = Math.floor(rounded / 60);
+  return `${minutes} 分 ${rounded % 60} 秒`;
 }
