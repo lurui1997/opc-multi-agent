@@ -1,5 +1,7 @@
 export function relTime(iso: string): string {
-  const delta = Date.now() - new Date(iso).getTime();
+  const at = new Date(iso).getTime();
+  if (Number.isNaN(at)) return "—";
+  const delta = Date.now() - at;
   const minutes = Math.round(delta / 60000);
   if (Math.abs(minutes) < 1) return "刚刚";
   if (minutes > 0 && minutes < 60) return `${minutes} 分钟前`;
