@@ -45,3 +45,9 @@ test("yuan shows a dash for non-finite cents", () => {
   assert.equal(yuan(Number.POSITIVE_INFINITY), "—");
   assert.equal(yuan(123456), "¥1,234.56");
 });
+
+test("pct returns 0 for non-finite spent or budget", () => {
+  assert.equal(pct(Number.NaN, 10), 0);
+  assert.equal(pct(5, Number.NaN), 0);
+  assert.equal(pct(50, 100), 50);
+});

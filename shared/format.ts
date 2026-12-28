@@ -11,7 +11,7 @@ export function yuan(cents: number): string {
 }
 
 export function pct(spent: number, budget: number): number {
-  if (budget <= 0) return 0;
+  if (!Number.isFinite(spent) || !Number.isFinite(budget) || budget <= 0) return 0;
   return Math.round((spent / budget) * 100);
 }
 
