@@ -39,3 +39,9 @@ test("maskKey hides short keys and keeps only the edges of longer keys", () => {
   assert.equal(maskKey("12345678"), "已保存");
   assert.equal(maskKey("sk-1234567890"), "sk-····90");
 });
+
+test("yuan shows a dash for non-finite cents", () => {
+  assert.equal(yuan(Number.NaN), "—");
+  assert.equal(yuan(Number.POSITIVE_INFINITY), "—");
+  assert.equal(yuan(123456), "¥1,234.56");
+});
