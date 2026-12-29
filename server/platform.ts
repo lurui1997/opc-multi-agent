@@ -19,7 +19,16 @@ function readState(file: string | null): State | null {
 function writeState(file: string | null, state: State) {
   if (!file) return;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(state));
+  const content = JSON.stringify(state);
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    const mode = fs.existsSync(file) ? fs.statSync(file).mode & 0o777 : 0o600;
+    fs.writeFileSync(temp, content, { encoding: "utf8", mode, flag: "wx" });
+    fs.renameSync(temp, file);
+  } catch (error) {
+    fs.rmSync(temp, { force: true });
+    throw error;
+  }
 }
 
 export class Platform extends Session {
