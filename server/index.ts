@@ -169,6 +169,16 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(error.status).json({ error: error.message });
     return;
   }
+ if (error && typeof error === "object" && "type" in error) {
+    if (error.type === "entity.parse.failed") {
+      res.status(400).json({ error: "请求内容不是合法的 JSON" });
+      return;
+    }
+    if (error.type === "entity.too.large") {
+      res.status(413).json({ error: "请求内容过大" });
+      return;
+    }
+  }
   const message = error instanceof Error ? error.message : "控制面内部出错";
   if (!(error instanceof HttpError)) console.error(error);
   res.status(500).json({ error: message });
