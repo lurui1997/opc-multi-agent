@@ -5,6 +5,10 @@ export interface PlanResult {
   text: string;
 }
 
+function completionUrl(settings: Settings): string {
+  return settings.baseUrl.trim().replace(/[/]+$/, "") + "/chat/completions";
+}
+
 function demoPlan(task: Task): PlanResult {
   return {
     author: "主理",
@@ -24,7 +28,7 @@ function demoPlan(task: Task): PlanResult {
 export async function planTask(settings: Settings, task: Task): Promise<PlanResult> {
   if (settings.demoMode || !settings.apiKey) return demoPlan(task);
 
-  const response = await fetch(`${settings.baseUrl}/chat/completions`, {
+  const response = await fetch(completionUrl(settings), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${settings.apiKey}`,
@@ -69,7 +73,7 @@ export async function testConnection(settings: Settings): Promise<{ ok: boolean;
     return { ok: false, message: "演示已关，但还没有密钥。填上密钥，或把演示重新打开。" };
   }
   try {
-    const response = await fetch(`${settings.baseUrl}/chat/completions`, {
+    const response = await fetch(completionUrl(settings), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${settings.apiKey}`,
