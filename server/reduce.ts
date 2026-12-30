@@ -49,6 +49,12 @@ function event(deps: Deps, agentId: string, kind: RunEvent["kind"], text: string
   return { id: deps.id(), at: deps.now().toISOString(), agentId, kind, text };
 }
 
+function optionalText(value: unknown, message: string): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") throw new HttpError(400, message);
+  return value;
+}
+
 export function addComment(state: State, taskId: string, author: string, body: string, deps: Deps): State {
   const task = taskOf(state, taskId);
   const text = body.trim();
@@ -97,8 +103,10 @@ export function createTask(
   input: { title: string; body: string; priority?: Task["priority"]; assigneeId?: string | null },
   deps: Deps,
 ): State {
+  if (typeof input.title !== "string") throw new HttpError(400, "工单标题需要是文字");
   const title = input.title.trim();
   if (!title) throw new HttpError(400, "工单需要一个标题");
+  const body = optionalText(input.body, "工单描述需要是文字") ?? "";
   if (title.length > 80) throw new HttpError(400, "标题超过 80 字");
   if (input.assigneeId) agent(state, input.assigneeId);
   const at = deps.now().toISOString();
@@ -106,7 +114,7 @@ export function createTask(
     id: deps.id(),
     key: nextKey(state),
     title,
-    body: input.body.trim(),
+    body: body.trim(),
     status: "inbox",
     assigneeId: input.assigneeId ?? null,
     priority: input.priority ?? "normal",
@@ -133,8 +141,13 @@ export function createAgent(
   input: { name: string; title: string; mandate: string; reportsTo: string | null; model: string },
   deps: Deps,
 ): State {
+  if (typeof input.name !== "string" || typeof input.title !== "string") {
+    throw new HttpError(400, "姓名和职务需要是文字");
+  }
   const name = input.name.trim();
   const title = input.title.trim();
+  const mandate = optionalText(input.mandate, "职责需要是文字") ?? "";
+  const model = optionalText(input.model, "模型名称需要是文字") ?? "";
   if (!name || !title) throw new HttpError(400, "姓名和职务都要填");
   if (input.reportsTo) agent(state, input.reportsTo);
   const id = deps.id();
@@ -143,9 +156,9 @@ export function createAgent(
     id,
     name,
     title,
-    mandate: input.mandate.trim() || "尚未写职责。",
+    mandate: mandate.trim() || "尚未写职责。",
     reportsTo: input.reportsTo,
-    model: input.model.trim() || state.settings.model,
+    model: model.trim() || state.settings.model,
     skills: [],
     budgetCents: 60000,
     spentCents: 0,
@@ -162,6 +175,11 @@ export function updateAgent(
   deps: Deps,
 ): State {
   const current = agent(state, id);
+  for (const field of ["title", "mandate", "model"] as const) {
+    if (patch[field] !== undefined && typeof patch[field] !== "string") {
+      throw new HttpError(400, "职务、职责和模型名称需要是文字");
+    }
+  }
   if (patch.reportsTo !== undefined && patch.reportsTo !== null) agent(state, patch.reportsTo);
   const reportsTo = patch.reportsTo === undefined ? current.reportsTo : patch.reportsTo;
   if (cycle(state.agents, id, reportsTo)) throw new HttpError(400, "汇报线不能绕回自己");
