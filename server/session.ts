@@ -10,7 +10,6 @@ import {
   decide,
   heartbeat,
   moveTask,
-  pauseAgent,
   setToolPolicy,
   startRun,
   toggleSkill,
@@ -146,8 +145,7 @@ export class Session {
   }
 
   updateAgent(id: string, patch: { title?: string; mandate?: string; model?: string; reportsTo?: string | null; status?: "idle" | "paused"; budgetCents?: number }) {
-    if (patch.status === "paused") this.commit(pauseAgent(this.state, id, this.deps));
-    else this.commit(updateAgent(this.state, id, patch, this.deps));
+    this.commit(updateAgent(this.state, id, patch, this.deps));
     return this.snapshot();
   }
 

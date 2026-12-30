@@ -163,9 +163,13 @@ export function updateAgent(
   const reportsTo = patch.reportsTo === undefined ? current.reportsTo : patch.reportsTo;
   if (cycle(state.agents, id, reportsTo)) throw new HttpError(400, "汇报线不能绕回自己");
   if (patch.status === "idle" && current.status === "paused") {
-    return mapAgent(state, id, (item) => ({ ...item, status: "idle", currentTaskId: null }));
+    const resumed = mapAgent(state, id, (item) => ({ ...item, status: "idle", currentTaskId: null }));
+    return updateAgent(resumed, id, { ...patch, status: undefined }, deps);
   }
-  if (patch.status === "paused") return pauseAgent(state, id, deps);
+  if (patch.status === "paused") {
+    const { status, ...fields } = patch;
+    return pauseAgent(updateAgent(state, id, fields, deps), id, deps);
+  }
   return mapAgent(state, id, (item) => ({
     ...item,
     title: patch.title?.trim() || item.title,
