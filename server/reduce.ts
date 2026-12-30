@@ -67,6 +67,9 @@ export function addComment(state: State, taskId: string, author: string, body: s
 
 export function moveTask(state: State, taskId: string, status: TaskStatus, deps: Deps): State {
   const task = taskOf(state, taskId);
+  if (!["inbox", "doing", "review", "done", "blocked"].includes(status)) {
+    throw new HttpError(400, "无效的工单状态");
+  }
   if (status === "doing" && !task.assigneeId) {
     throw new HttpError(400, "先指定编制，再放进进行中");
   }
@@ -201,6 +204,7 @@ export function updateSkill(state: State, skillId: string, body: string): State 
 
 export function setToolPolicy(state: State, toolId: string, policy: ToolPolicy): State {
   if (!state.tools.some((tool) => tool.id === toolId)) throw new HttpError(404, "没有这个工具");
+  if (!["allow", "ask", "off"].includes(policy)) throw new HttpError(400, "无效的工具策略");
   return {
     ...state,
     tools: state.tools.map((tool) => (tool.id === toolId ? { ...tool, policy } : tool)),
