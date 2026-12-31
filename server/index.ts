@@ -63,7 +63,11 @@ app.patch(
 app.post(
   "/api/tasks/:id/comments",
   wrap((req, res) => {
-    res.status(201).json(platform.comment(param(req.params.id), String(req.body?.body ?? "")));
+    const body = req.body?.body ?? "";
+    if (typeof body !== "string") {
+      throw new HttpError(400, "评论需要是文字");
+    }
+    res.status(201).json(platform.comment(param(req.params.id), body));
   }),
 );
 
