@@ -112,7 +112,11 @@ app.post(
 app.patch(
   "/api/skills/:id",
   wrap((req, res) => {
-    res.json(platform.updateSkill(param(req.params.id), String(req.body?.body ?? "")));
+    const body = req.body?.body ?? "";
+    if (typeof body !== "string") {
+      throw new HttpError(400, "技能说明需要是文字");
+    }
+    res.json(platform.updateSkill(param(req.params.id), body));
   }),
 );
 
