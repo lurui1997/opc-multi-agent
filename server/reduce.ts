@@ -180,6 +180,12 @@ export function updateAgent(
       throw new HttpError(400, "职务、职责和模型名称需要是文字");
     }
   }
+  if (
+    patch.budgetCents !== undefined &&
+    (typeof patch.budgetCents !== "number" || !Number.isFinite(patch.budgetCents) || patch.budgetCents < 0)
+  ) {
+    throw new HttpError(400, "预算需要是非负的有限数值");
+  }
   if (patch.reportsTo !== undefined && patch.reportsTo !== null) agent(state, patch.reportsTo);
   const reportsTo = patch.reportsTo === undefined ? current.reportsTo : patch.reportsTo;
   if (cycle(state.agents, id, reportsTo)) throw new HttpError(400, "汇报线不能绕回自己");
@@ -197,7 +203,7 @@ export function updateAgent(
     mandate: patch.mandate?.trim() || item.mandate,
     model: patch.model?.trim() || item.model,
     reportsTo,
-    budgetCents: patch.budgetCents && patch.budgetCents > 0 ? Math.round(patch.budgetCents) : item.budgetCents,
+    budgetCents: patch.budgetCents !== undefined ? Math.round(patch.budgetCents) : item.budgetCents,
   }));
 }
 
