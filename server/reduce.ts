@@ -107,6 +107,9 @@ export function createTask(
   const title = input.title.trim();
   if (!title) throw new HttpError(400, "工单需要一个标题");
   const body = optionalText(input.body, "工单描述需要是文字") ?? "";
+  if (input.priority !== undefined && !["low", "normal", "high"].includes(input.priority)) {
+    throw new HttpError(400, "优先级只能是 low、normal 或 high");
+  }
   if (title.length > 80) throw new HttpError(400, "标题超过 80 字");
   if (input.assigneeId) agent(state, input.assigneeId);
   const at = deps.now().toISOString();
