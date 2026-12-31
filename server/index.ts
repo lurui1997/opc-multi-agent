@@ -98,7 +98,10 @@ app.post(
 app.post(
   "/api/agents/:id/skills",
   wrap((req, res) => {
-    res.json(platform.toggleSkill(param(req.params.id), String(req.body?.skillId ?? ""), Boolean(req.body?.on)));
+    if (typeof req.body?.on !== "boolean") {
+      throw new HttpError(400, "on 必须是布尔值");
+    }
+    res.json(platform.toggleSkill(param(req.params.id), String(req.body?.skillId ?? ""), req.body.on));
   }),
 );
 
