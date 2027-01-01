@@ -4,12 +4,13 @@ export function relTime(iso: string): string {
   const delta = Date.now() - at;
   const minutes = Math.round(delta / 60000);
   if (Math.abs(minutes) < 1) return "刚刚";
-  if (minutes > 0 && minutes < 60) return `${minutes} 分钟前`;
-  const hours = Math.round(minutes / 60);
-  if (hours > 0 && hours < 24) return `${hours} 小时前`;
+  const suffix = minutes < 0 ? "后" : "前";
+  const elapsed = Math.abs(minutes);
+  if (elapsed < 60) return elapsed + " 分钟" + suffix;
+  const hours = Math.round(elapsed / 60);
+  if (hours < 24) return hours + " 小时" + suffix;
   const days = Math.round(hours / 24);
-  if (days > 0) return `${days} 天前`;
-  return "刚刚";
+  return days + " 天" + suffix;
 }
 
 export function spanTime(ms: number): string {
